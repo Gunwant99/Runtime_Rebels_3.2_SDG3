@@ -1,0 +1,54 @@
+<div class="fixed bottom-6 right-6 z-50">
+    <div id="chatWindow" class="hidden bg-white w-80 rounded-xl shadow-2xl border border-slate-200 mb-4 overflow-hidden flex flex-col transition-all">
+        <div class="bg-gradient-to-r from-blue-900 to-slate-900 text-white p-3 flex justify-between items-center">
+            <h4 class="font-bold text-xs flex items-center"><i class="fas fa-robot mr-2"></i> PoshanBot AI</h4>
+            <button onclick="toggleChat()" class="text-slate-400 hover:text-white"><i class="fas fa-times"></i></button>
+        </div>
+        <div class="h-64 p-3 overflow-y-auto bg-slate-50 text-xs space-y-2" id="chatMessages">
+            <div class="bg-blue-100 text-blue-800 p-2 rounded-br-lg rounded-tl-lg rounded-tr-lg w-fit max-w-[90%] shadow-sm">
+                Hello Officer. I am connected to the <strong>National Registry</strong>. Ask me about village risks or budget simulations.
+            </div>
+        </div>
+        <div class="p-2 border-t bg-white flex gap-2">
+            <input type="text" id="chatInput" placeholder="Ask about Rampur..." class="flex-1 border rounded px-2 py-1 text-xs focus:outline-none focus:border-blue-500" onkeypress="handleEnter(event)">
+            <button onclick="sendSmartMessage()" class="bg-blue-600 text-white px-3 py-1 rounded hover:bg-blue-700 shadow"><i class="fas fa-paper-plane"></i></button>
+        </div>
+    </div>
+    <button onclick="toggleChat()" class="bg-blue-600 hover:bg-blue-500 text-white h-14 w-14 rounded-full shadow-lg flex items-center justify-center text-xl transition transform hover:scale-110 hover:rotate-12">
+        <i class="fas fa-comment-dots"></i>
+    </button>
+</div>
+
+<script>
+    function toggleChat() { document.getElementById('chatWindow').classList.toggle('hidden'); }
+    function handleEnter(e) { if(e.key === 'Enter') sendSmartMessage(); }
+
+    async function sendSmartMessage() {
+        const input = document.getElementById('chatInput');
+        const msgs = document.getElementById('chatMessages');
+        const txt = input.value;
+        if (!txt) return;
+
+        msgs.innerHTML += `<div class="bg-slate-200 text-slate-700 p-2 rounded-bl-lg rounded-tl-lg rounded-tr-lg w-fit max-w-[90%] ml-auto mb-2 text-right">${txt}</div>`;
+        input.value = '';
+
+        const loadId = 'load' + Date.now();
+        msgs.innerHTML += `<div id="${loadId}" class="text-gray-400 text-[10px] ml-2 animate-pulse">Processing Query...</div>`;
+        msgs.scrollTop = msgs.scrollHeight;
+
+        try {
+            const res = await fetch('/api/chat', {
+                method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({query: txt})
+            });
+            const data = await res.json();
+            document.getElementById(loadId).remove();
+            
+            // Render markdown-like bold
+            let clean = data.response.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+            msgs.innerHTML += `<div class="bg-blue-50 text-blue-900 p-2 rounded-br-lg rounded-tl-lg rounded-tr-lg w-fit max-w-[90%] mb-2 border border-blue-100 shadow-sm">${clean}</div>`;
+        } catch(e) {
+            document.getElementById(loadId).innerText = "Connection Error.";
+        }
+        msgs.scrollTop = msgs.scrollHeight;
+    }
+</script>

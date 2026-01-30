@@ -1,54 +1,107 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <title>Report</title>
+    <title>Official Health Report</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Times+New+Roman&display=swap');
+        .print-area { font-family: 'Times New Roman', serif; }
+    </style>
 </head>
-<body class="bg-gray-100 py-10">
-    <div class="max-w-3xl mx-auto bg-white p-10 shadow-xl rounded">
-        <div class="flex justify-between items-center border-b pb-6 mb-6">
-            <h1 class="text-3xl font-bold text-slate-800">Nutri<span class="text-green-600">Track</span></h1>
-            <div class="text-right">
-                <h2 class="text-xl font-bold text-slate-400">POSHAN REPORT</h2>
-                <a href="/dashboard" class="text-blue-600 text-sm font-bold no-print">Back to Dashboard</a>
-            </div>
-        </div>
+<body class="bg-slate-200 min-h-screen py-8">
 
-        <div class="p-6 rounded-lg text-center mb-8 
-            {% if 'Severe' in report.risk_level %}bg-red-100 text-red-700 border-2 border-red-500
-            {% elif 'Moderate' in report.risk_level %}bg-orange-100 text-orange-700 border-2 border-orange-500
-            {% else %}bg-green-100 text-green-700 border-2 border-green-500{% endif %}">
-            <h2 class="text-4xl font-bold uppercase">{{ report.risk_level }}</h2>
-            <p class="mt-2 font-bold">Severity Score: {{ report.probability }}%</p>
-        </div>
-
-        <div class="grid grid-cols-3 gap-4 text-center mb-8">
-            <div class="p-4 border rounded">
-                <div class="text-xs text-slate-500 uppercase">Height</div>
-                <div class="font-bold text-xl">{{ report.height }} cm</div>
-            </div>
-            <div class="p-4 border rounded">
-                <div class="text-xs text-slate-500 uppercase">Weight</div>
-                <div class="font-bold text-xl">{{ report.weight }} kg</div>
-            </div>
-            <div class="p-4 border rounded">
-                <div class="text-xs text-slate-500 uppercase">MUAC</div>
-                <div class="font-bold text-xl">{{ report.muac }} cm</div>
-            </div>
-        </div>
-
-        <div class="bg-blue-50 p-6 rounded border border-blue-200">
-            <h3 class="font-bold text-blue-800 mb-2"><i class="fas fa-utensils mr-2"></i> Suggested Action Plan</h3>
-            <p class="text-slate-700">{{ report.notes }}</p>
-        </div>
-
-        <div class="mt-8 text-center no-print">
-            <a href="https://wa.me/{{ p.phone }}?text=NutriTrack Alert: {{ p.name }} status is {{ report.risk_level }}." 
-               target="_blank" class="bg-green-500 text-white px-6 py-3 rounded font-bold shadow hover:bg-green-600">
-               <i class="fab fa-whatsapp mr-2"></i> Send Alert to Parent
+    <div class="max-w-3xl mx-auto mb-4 flex justify-between items-center">
+        <a href="/dashboard" class="text-slate-600 hover:text-slate-800 font-bold"><i class="fas fa-arrow-left"></i> Back to Dashboard</a>
+        <div class="flex gap-3">
+            <button onclick="generatePDF()" class="bg-blue-700 hover:bg-blue-800 text-white px-4 py-2 rounded shadow flex items-center">
+                <i class="fas fa-file-pdf mr-2"></i> Download PDF
+            </button>
+            <a href="https://wa.me/{{ p.phone }}?text=URGENT: Your child {{ p.name }} has been screened as {{ report.risk_level }}. Please visit the center immediately." 
+               target="_blank"
+               class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded shadow flex items-center">
+                <i class="fab fa-whatsapp mr-2"></i> Alert Parent
             </a>
         </div>
     </div>
+
+    <div id="reportCard" class="print-area max-w-3xl mx-auto bg-white p-12 shadow-2xl relative">
+        
+        <div class="absolute inset-0 flex items-center justify-center opacity-[0.03] pointer-events-none">
+            <i class="fas fa-om text-[400px]"></i>
+        </div>
+
+        <div class="text-center border-b-2 border-black pb-6 mb-8">
+            <div class="text-xs font-bold uppercase tracking-widest mb-2">Government of India</div>
+            <h1 class="text-4xl font-bold uppercase tracking-wide mb-1">NutriTrack Health Card</h1>
+            <p class="text-sm">Integrated Child Development Services (ICDS) - District Nagpur</p>
+        </div>
+
+        <div class="mb-8 border-2 border-dashed p-4 text-center rounded
+            {% if 'Severe' in report.risk_level %}border-red-500 bg-red-50 text-red-700
+            {% elif 'Moderate' in report.risk_level %}border-orange-500 bg-orange-50 text-orange-700
+            {% else %}border-green-500 bg-green-50 text-green-700{% endif %}">
+            <div class="text-sm font-bold uppercase mb-1">Current Nutrition Status</div>
+            <div class="text-3xl font-bold uppercase">{{ report.risk_level }}</div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-8 mb-8 text-lg">
+            <div>
+                <h3 class="font-bold border-b border-gray-300 mb-3 text-sm uppercase text-gray-500">Child Details</h3>
+                <p><span class="font-bold w-24 inline-block">Name:</span> {{ p.name }}</p>
+                <p><span class="font-bold w-24 inline-block">Age:</span> {{ p.age }} Months</p>
+                <p><span class="font-bold w-24 inline-block">Gender:</span> {{ p.sex }}</p>
+                <p><span class="font-bold w-24 inline-block">ID:</span> #NT-2026-{{ p.id }}</p>
+            </div>
+            <div>
+                <h3 class="font-bold border-b border-gray-300 mb-3 text-sm uppercase text-gray-500">Clinical Measurements</h3>
+                <p><span class="font-bold w-24 inline-block">Weight:</span> {{ report.weight }} kg</p>
+                <p><span class="font-bold w-24 inline-block">Height:</span> {{ report.height }} cm</p>
+                <p><span class="font-bold w-24 inline-block">MUAC:</span> {{ report.muac }} cm</p>
+                <p><span class="font-bold w-24 inline-block">Source:</span> {{ report.source }}</p>
+            </div>
+        </div>
+
+        <div class="mb-12">
+            <h3 class="font-bold border-b border-black mb-4 text-sm uppercase">Prescribed Intervention Plan</h3>
+            <div class="bg-gray-50 p-6 border-l-4 border-black italic text-gray-800">
+                "{{ report.notes }}"
+            </div>
+            <div class="mt-4 text-sm text-gray-500">
+                * Please follow the diet chart provided by the Anganwadi Worker. Next checkup scheduled in 14 days.
+            </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-20 mt-20">
+            <div class="text-center">
+                <div class="h-16 flex items-end justify-center">
+                    <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/7/7b/Seal_of_the_Reserve_Bank_of_India.svg/1200px-Seal_of_the_Reserve_Bank_of_India.svg.png" class="h-12 opacity-50 grayscale"> </div>
+                <div class="border-t border-black mt-2 pt-2 text-sm font-bold">Medical Officer Signature</div>
+            </div>
+            <div class="text-center">
+                <div class="h-16"></div>
+                <div class="border-t border-black mt-2 pt-2 text-sm font-bold">Anganwadi Worker Signature</div>
+            </div>
+        </div>
+        
+        <div class="text-center mt-12 text-[10px] text-gray-400">
+            System Generated Report • NutriTrack AI • Valid for 30 Days
+        </div>
+    </div>
+
+    <script>
+        function generatePDF() {
+            const element = document.getElementById('reportCard');
+            const opt = {
+                margin:       [0, 0, 0, 0], // Removing margins to fill page
+                filename:     'NutriTrack_Report.pdf',
+                image:        { type: 'jpeg', quality: 0.98 },
+                html2canvas:  { scale: 2 },
+                jsPDF:        { unit: 'in', format: 'letter', orientation: 'portrait' }
+            };
+            html2pdf().set(opt).from(element).save();
+        }
+    </script>
 </body>
 </html>

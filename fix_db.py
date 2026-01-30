@@ -1,28 +1,20 @@
 import os
 
-# List of possible database names your app might be using
-files_to_check = [
-    'database.db', 
-    'nutritrack_gov.db', 
-    'site.db',
-    'instance/database.db', 
-    'instance/nutritrack_gov.db'
-]
+print("--- FIXING DATABASE ---")
 
-print("--- CLEANING OLD DATABASE FILES ---")
-found = False
-for filename in files_to_check:
-    if os.path.exists(filename):
+# The database can be in two places. We delete both to be safe.
+paths = ["database.db", "instance/database.db"]
+
+for path in paths:
+    if os.path.exists(path):
         try:
-            os.remove(filename)
-            print(f"✅ DELETED old file: {filename}")
-            found = True
+            os.remove(path)
+            print(f"✅ DELETED OLD FILE: {path}")
         except Exception as e:
-            print(f"❌ Could not delete {filename}. Error: {e}")
-            print("👉 Try closing VS Code and reopening it, then run this again.")
+            print(f"❌ ERROR: Could not delete {path}. Close the app and try again.")
+            print(f"Reason: {e}")
+    else:
+        print(f"Checked {path}... Clean.")
 
-if not found:
-    print("ℹ️  No old database files found. You are clean!")
-else:
-    print("\n🎉 SUCCESS! Old databases removed.")
-    print("👉 Now run: python app.py")
+print("\n--- SUCCESS ---")
+print("Now run 'python app.py' and the app will create a NEW, CORRECT database.")
